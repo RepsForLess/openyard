@@ -6,6 +6,19 @@ const fs = require('fs');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Add extra domains here later if you want different names/colors per domain
+const DOMAIN_BRANDS = {
+  'flogitfree.co.uk': {
+    name: 'FlogItFree',
+    tagline: 'Free UK classifieds marketplace — buy, sell & give away locally'
+  }
+};
+
+function getBrand(req) {
+  const host = String(req.hostname || '').toLowerCase().replace(/^www\./, '');
+  return DOMAIN_BRANDS[host] || DOMAIN_BRANDS['flogitfree.co.uk'];
+}
+
 // Folders for uploaded photos and saved listings
 const uploadDir = path.join(__dirname, 'uploads');
 const dataDir = path.join(__dirname, 'data');
@@ -74,7 +87,7 @@ const CATEGORIES = [
   'Free Stuff'
 ];
 
-function renderPage({ listings = [], search = '', category = '', error = '', success = '' }) {
+function renderPage({ brand, listings = [], search = '', category = '', error = '', success = '' }) {
   const categoryOptions = CATEGORIES.map((cat) => {
     const selected = cat === category ? ' selected' : '';
     return `<option value="${escapeHtml(cat)}"${selected}>${escapeHtml(cat)}</option>`;
@@ -106,7 +119,7 @@ function renderPage({ listings = [], search = '', category = '', error = '', suc
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OpenYard — Free Classifieds Marketplace</title>
+  <title>${escapeHtml(brand.name)} — ${escapeHtml(brand.tagline)}</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -233,8 +246,8 @@ function renderPage({ listings = [], search = '', category = '', error = '', suc
 </head>
 <body>
   <header>
-    <h1>OpenYard</h1>
-    <p>Free multi-domain classifieds marketplace</p>
+    <h1>${escapeHtml(brand.name)}</h1>
+    <p>${escapeHtml(brand.tagline)}</p>
   </header>
 
   <main>
@@ -301,6 +314,7 @@ function renderPage({ listings = [], search = '', category = '', error = '', suc
 
 // Home page: show listings (newest first)
 app.get('/', (req, res) => {
+  const brand = getBrand(req);
   const search = String(req.query.q || '').trim();
   const category = String(req.query.category || '').trim();
   const success = req.query.posted === '1' ? 'Your listing is live!' : '';
@@ -319,14 +333,17 @@ app.get('/', (req, res) => {
     );
   }
 
-  res.send(renderPage({ listings, search, category, success }));
+  res.send(renderPage({ brand, listings, search, category, success }));
 });
 
 // Create a new listing
 app.post('/listings', (req, res) => {
+  const brand = getBrand(req);
+
   upload.single('image')(req, res, (err) => {
     if (err) {
       return res.status(400).send(renderPage({
+        brand,
         listings: loadListings(),
         error: err.message || 'Could not upload photo.'
       }));
@@ -341,6 +358,7 @@ app.post('/listings', (req, res) => {
 
     if (!title || !contact || !description) {
       return res.status(400).send(renderPage({
+        brand,
         listings: loadListings(),
         error: 'Please fill in Title, Contact Info, and Description.'
       }));
@@ -365,5 +383,5 @@ app.post('/listings', (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`OpenYard running on port ${PORT}`);
+  console.log(`Server running on port ${PORT}`);
 });
