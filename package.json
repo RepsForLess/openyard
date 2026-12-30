@@ -1,0 +1,16 @@
+{
+  "name": "openyard",
+  "version": "1.0.0",
+  "description": "Free multi-domain classifieds marketplace",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0",
+    "multer": "^2.5.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
